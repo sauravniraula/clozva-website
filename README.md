@@ -1,6 +1,6 @@
 # CLOZVA · Drop 001
 
-A U.S. Nuxt 4 storefront for CLOZVA foam clogs. Shop Classics, Platforms, Trail, and the Charm Edit; browse markdowns on the Sale tab. Each product page supports color, EU size, and quantity selection. The bag is saved in the browser. The server prices new orders in integer U.S. cents, validates U.S. state and ZIP fields, and saves preview orders and newsletter signups in SQLite. Standard domestic shipping is $6.95 or free on orders of $75 or more.
+A U.S. Nuxt 4 storefront for CLOZVA foam clogs. Shop Classics, Platforms, Trail, and the Charm Edit; browse markdowns on the Sale tab. Each product page supports color, EU size, and quantity selection. The bag is saved in the browser. The server prices new orders in integer U.S. cents, validates U.S. state and ZIP fields, and saves preview orders and newsletter signups in SQLite. Standard domestic shipping is $6.95 or free on orders of $75 or more. 
 
 ## Run locally
 
