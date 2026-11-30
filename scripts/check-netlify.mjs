@@ -35,7 +35,7 @@ assert.equal(home.status, 200)
 const homeHtml = await home.text()
 assert.match(homeHtml, /Free U\.S\. shipping/)
 const blogUrl = 'https://clozva.wordpress.com/'
-const socialUrls = ['https://www.instagram.com/clozva/', 'https://www.reddit.com/user/clozva/']
+const socialUrls = ['https://www.instagram.com/clozva/', 'https://www.reddit.com/user/clozva/', 'https://x.com/clozvaa']
 for (const label of ['Main navigation', 'Mobile navigation', 'Footer help links']) {
   const navigation = [...homeHtml.matchAll(/<nav\b[^>]*aria-label="([^"]+)"[^>]*>([\s\S]*?)<\/nav>/g)]
     .find(([, name]) => name === label)?.[2] ?? ''
