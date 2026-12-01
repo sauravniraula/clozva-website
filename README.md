@@ -1,6 +1,6 @@
 # CLOZVA storefront
 
-A U.S. Nuxt 4 catalog for CLOZVA foam clogs, with Classics, Platforms, Trail, the Charm Edit, and Sale. Product pages show colorways, sizing, care, and prices in U.S. dollars. The public site works without a database and can collect newsletter signups when storage is configured.
+A U.S. Nuxt 4 catalog for CLOZVA foam clogs, with Classics, Platforms, Trail, the Charm Edit, and Sale. Product pages show colorways, sizing, care, and prices in U.S. dollars. The public site works without a database and can collect newsletter signups when storage is configured. 
 
 ## Run locally
 
