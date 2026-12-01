@@ -8,7 +8,7 @@ const { data: favorites, error, refresh } = await useFetch<Product[]>('/api/prod
 const { origin, url } = useStoreSeo({
   path: '/',
   title: 'Lightweight Foam Clogs',
-  description: 'Explore CLOZVA Drop 001. Find lightweight foam clogs in classic, sculpted platform, rugged trail, and clip-in charm styles.',
+  description: 'Explore lightweight foam clogs by CLOZVA, from everyday classics and sculpted platforms to trail styles and pairs with clip-in charms.',
 })
 useStoreJsonLd({
   '@context': 'https://schema.org',
@@ -24,12 +24,12 @@ useStoreJsonLd({
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <div class="hero-content">
-          <p class="eyebrow drop-label"><span></span> THE FIRST DROP <i></i> NO. 001</p>
+          <p class="eyebrow drop-label"><span aria-hidden="true"></span> LIGHTWEIGHT FOAM CLOGS</p>
           <h1 id="hero-title">Comfort<br>looks <em>good.</em></h1>
           <p class="hero-desc">Light on your feet. Loud in all the right ways. Meet the clogs you’ll reach for every day.</p>
-          <NuxtLink class="btn btn-dark" to="/shop">Shop the drop <ArrowUpRight :size="18" /></NuxtLink>
+          <NuxtLink class="btn btn-dark" to="/shop">Explore all clogs <ArrowUpRight :size="18" /></NuxtLink>
         </div>
-        <div class="hero-index"><span>DROP / 001</span><i></i><a href="#collections" aria-label="Scroll to collections"><ArrowDownRight :size="16" /></a></div>
+        <div class="hero-index"><span>COLLECTIONS</span><i aria-hidden="true"></i><a href="#collections" aria-label="Explore collections"><ArrowDownRight :size="16" /></a></div>
       </div>
       <figure class="hero-visual">
         <img src="/images/campaign.webp" alt="Electric lime foam clogs against a sage green studio backdrop" width="1280" height="1280" fetchpriority="high">
@@ -54,8 +54,8 @@ useStoreJsonLd({
 
     <section class="bestsellers">
       <div class="shell section-block">
-        <header class="section-head"><div><p class="eyebrow section-kicker"><span></span> THE CLOZVA SHORTLIST</p><h2>On heavy rotation.</h2></div><NuxtLink class="text-link" to="/shop">View the full drop <ArrowUpRight :size="17" /></NuxtLink></header>
-        <p v-if="error" role="alert">The drop didn’t load. <button class="plain-link" @click="refresh()">Try again</button></p>
+        <header class="section-head"><h2>Featured styles.</h2><NuxtLink class="text-link" to="/shop">View all clogs <ArrowUpRight :size="17" /></NuxtLink></header>
+        <p v-if="error" role="alert">We couldn’t load featured styles. <button class="plain-link" @click="refresh()">Try again</button></p>
         <div v-else class="products-grid"><ProductCard v-for="product in favorites" :key="product.id" :product="product" /></div>
       </div>
     </section>

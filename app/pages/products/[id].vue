@@ -12,6 +12,7 @@ if (!data.value) throw createError({ statusCode: error.value?.statusCode ?? 500,
 const product = data.value
 const category = categories.find(entry => entry.id === product.category)!
 const { data: variants } = await useFetch<Product[]>('/api/products', { query: { category: category.id } })
+const { data: storeStatus } = await useStoreStatus()
 const productTitle = `${product.name} in ${product.color}`
 const productImageAlt = `${productTitle}${product.charms ? ' with clip-in charms' : ''}`
 const { origin, url, image } = useStoreSeo({
@@ -62,24 +63,27 @@ function addToBag() {
   <section class="shell detail">
     <nav class="breadcrumbs" aria-label="Breadcrumb"><NuxtLink :to="shopPath()">Shop</NuxtLink><ChevronRight :size="13" /><NuxtLink :to="shopPath(category.id)">{{ category.name }}</NuxtLink><ChevronRight :size="13" /><span>{{ product.color }}</span></nav>
     <div class="detail-grid">
-      <div class="detail-media"><img :src="productImage(product.image)" :alt="productImageAlt" width="1024" height="1024" fetchpriority="high"><span v-if="product.compareAt || product.badge" class="product-badge lime">{{ product.compareAt ? 'SALE' : product.badge }}</span><span class="eyebrow detail-fig">CLOZVA / {{ category.number }}</span></div>
+      <div class="detail-media"><img :src="productImage(product.image)" :alt="productImageAlt" width="1024" height="1024" fetchpriority="high"><span v-if="product.compareAt" class="product-badge lime">SALE</span><span class="eyebrow detail-fig">CLOZVA / {{ category.number }}</span></div>
       <div class="detail-copy">
         <p class="eyebrow section-kicker"><span></span> {{ category.title.toUpperCase() }}</p><h1>{{ product.name }}</h1><div class="detail-price">{{ money(product.price) }} <del v-if="product.compareAt"><span class="sr-only">Original price: </span>{{ money(product.compareAt) }}</del><small v-if="product.compareAt">Save {{ money(product.compareAt - product.price) }}</small></div><p class="detail-description">{{ product.description }}</p>
         <div v-if="product.charms" class="charms-detail"><Sparkles :size="21" /><div><strong>Five clip-in charms included</strong><p>{{ product.charms }}</p></div></div>
         <p class="option-label">Color <span>— {{ product.color }}</span></p>
         <div class="swatches"><NuxtLink v-for="variant in variants" :key="variant.id" :to="`/products/${variant.id}`" :aria-label="variant.color" :title="variant.color" :aria-current="variant.id === id ? 'page' : undefined" :class="{ chosen: variant.id === id }"><span :style="{ background: variant.hex }"></span></NuxtLink></div>
-        <div class="size-heading"><p id="size-label" class="option-label">Size (EU)</p><NuxtLink to="/help#sizing" class="plain-link"><Ruler :size="16" /> Size guide</NuxtLink></div>
-        <div class="size-options" role="group" aria-labelledby="size-label"><button v-for="size in sizes" :key="size" :disabled="!product.stock[size]" :aria-pressed="selected === size" @click="selected = size">{{ size }}</button></div>
-        <p v-if="message" class="form-error" role="alert">{{ message }}</p>
-        <div class="purchase-row">
-          <div class="quantity product-quantity" role="group" aria-label="Quantity"><button type="button" aria-label="Decrease quantity" :disabled="quantity <= 1" @click="quantity--"><Minus :size="16" /></button><output aria-live="polite" aria-label="Selected quantity">{{ quantity }}</output><button type="button" aria-label="Increase quantity" :disabled="quantity >= maxQuantity" @click="quantity++"><Plus :size="16" /></button></div>
-          <button type="button" class="btn btn-dark full add-button" :disabled="!available" @click="addToBag"><ShoppingBag :size="19" /> {{ available ? 'Add to bag' : 'Sold out' }} <ArrowRight class="push" :size="19" /></button>
-        </div>
-        <p class="product-shipping"><Truck :size="19" /> {{ money(shippingFee) }} U.S. shipping · Free on orders {{ money(freeShipping) }}+</p>
+        <div class="size-heading"><p id="size-label" class="option-label">{{ storeStatus?.checkout ? 'Size (EU)' : `Sizes EU ${sizes[0]}–${sizes.at(-1)}` }}</p><NuxtLink to="/help#sizing" class="plain-link"><Ruler :size="16" /> Size guide</NuxtLink></div>
+        <template v-if="storeStatus?.checkout">
+          <div class="size-options" role="group" aria-labelledby="size-label"><button v-for="size in sizes" :key="size" :disabled="!product.stock[size]" :aria-pressed="selected === size" @click="selected = size">{{ size }}</button></div>
+          <p v-if="message" class="form-error" role="alert">{{ message }}</p>
+          <div class="purchase-row">
+            <div class="quantity product-quantity" role="group" aria-label="Quantity"><button type="button" aria-label="Decrease quantity" :disabled="quantity <= 1" @click="quantity--"><Minus :size="16" /></button><output aria-live="polite" aria-label="Selected quantity">{{ quantity }}</output><button type="button" aria-label="Increase quantity" :disabled="quantity >= maxQuantity" @click="quantity++"><Plus :size="16" /></button></div>
+            <button type="button" class="btn btn-dark full add-button" :disabled="!available" @click="addToBag"><ShoppingBag :size="19" /> {{ available ? 'Add to bag' : 'Sold out' }} <ArrowRight class="push" :size="19" /></button>
+          </div>
+          <p class="product-shipping"><Truck :size="19" /> Test checkout · {{ money(shippingFee) }} U.S. shipping · Free on orders {{ money(freeShipping) }}+</p>
+        </template>
+        <p v-else class="product-shipping">Online ordering is unavailable.</p>
         <details class="faq"><summary>Materials &amp; care</summary><p>Molded foam upper and sole. Wipe clean with mild soap and water, then let them air-dry out of direct sunlight.</p></details>
-        <details class="faq"><summary>Shipping &amp; returns</summary><p>Checkout accepts U.S. addresses only. <NuxtLink to="/help#delivery" class="plain-link">See shipping information</NuxtLink>.</p></details>
+        <details v-if="storeStatus?.checkout" class="faq"><summary>Shipping</summary><p>Test checkout accepts U.S. addresses only. <NuxtLink to="/help#delivery" class="plain-link">See shipping information</NuxtLink>.</p></details>
       </div>
     </div>
-    <NuxtLink class="text-link back-link" to="/shop"><ArrowLeft :size="18" /> Back to the full drop</NuxtLink>
+    <NuxtLink class="text-link back-link" to="/shop"><ArrowLeft :size="18" /> Back to all styles</NuxtLink>
   </section>
 </template>

@@ -4,6 +4,7 @@ import { categories, money, freeShipping } from '#shared/catalog'
 import { blogUrl } from '#shared/site-links'
 
 const { count, isOpen } = useBag()
+const { data: storeStatus } = await useStoreStatus()
 const route = useRoute()
 const dialog = ref<HTMLDialogElement>()
 const mode = ref<'menu' | 'search'>('menu')
@@ -26,7 +27,7 @@ async function search() {
 </script>
 
 <template>
-  <div class="announcement"><span class="announcement-star" aria-hidden="true">✳</span> Free U.S. shipping on orders {{ money(freeShipping) }}+ <ArrowDownRight :size="13" aria-hidden="true" /></div>
+  <div v-if="storeStatus?.checkout" class="announcement"><span class="announcement-star" aria-hidden="true">✳</span> Test checkout · Free U.S. shipping on orders {{ money(freeShipping) }}+ <ArrowDownRight :size="13" aria-hidden="true" /></div>
   <header class="site-header">
     <div class="header-inner">
       <button class="icon-btn menu-toggle" aria-label="Open menu" @click="open('menu')"><Menu :size="23" /></button>
@@ -37,7 +38,7 @@ async function search() {
       </nav>
       <div class="header-actions">
         <button class="icon-btn" aria-label="Search" @click="open('search')"><Search :size="22" :stroke-width="1.7" /></button>
-        <button class="icon-btn bag-toggle" :aria-label="`Open shopping bag, ${count} items`" @click="isOpen = true"><ShoppingBag :size="22" :stroke-width="1.7" /><span>{{ count }}</span></button>
+        <button v-if="storeStatus?.checkout" class="icon-btn bag-toggle" :aria-label="`Open shopping bag, ${count} items`" @click="isOpen = true"><ShoppingBag :size="22" :stroke-width="1.7" /><span>{{ count }}</span></button>
       </div>
     </div>
   </header>

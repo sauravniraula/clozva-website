@@ -6,6 +6,9 @@ export default defineNuxtConfig({
   build: { transpile: ['lucide-vue-next'] },
   runtimeConfig: {
     clozvaRequireDatabase: process.env.NITRO_PRESET === 'netlify',
+    // Netlify exposes the deploy context during the build.
+    clozvaProductionDeployment: process.env.CONTEXT === 'production',
+    clozvaTestCheckout: false,
     public: { siteUrl: process.env.NETLIFY === 'true' ? process.env.URL || '' : '' },
   },
   routeRules: { '/api/**': { headers: { 'X-Robots-Tag': 'noindex' } } },

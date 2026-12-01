@@ -11,6 +11,12 @@ await access(new URL('../dist/brand/comfort-club.svg', import.meta.url))
 
 const request = (path, options) => handler(new Request(`https://clozva.example${path}`, options))
 const post = (path, body) => request(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+const storeStatus = async () => {
+  const response = await request('/api/store-status')
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  return response.json()
+}
 const getHead = html => html.match(/<head>([\s\S]*?)<\/head>/)?.[1] ?? ''
 const getTags = (head, tag) => [...head.matchAll(new RegExp(`<${tag}\\b[^>]*>`, 'g'))].map(([element]) =>
   Object.fromEntries([...element.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, name, value]) => [name, value])),
@@ -25,15 +31,19 @@ const input = {
 }
 
 // Test that the build itself disables ephemeral storage, without relying on a host flag.
+const productionBuild = process.env.CONTEXT === 'production'
 delete process.env.NETLIFY
 delete process.env.DATABASE_URL
+delete process.env.CONTEXT
+delete process.env.NUXT_CLOZVA_TEST_CHECKOUT
 const siteUrl = 'https://www.clozva.example'
 process.env.NUXT_PUBLIC_SITE_URL = `${siteUrl}/`
-assert.deepEqual(await (await request('/api/store-status')).json(), { checkout: false })
+assert.deepEqual(await storeStatus(), { checkout: false, newsletter: false })
 const home = await request('/')
 assert.equal(home.status, 200)
 const homeHtml = await home.text()
-assert.match(homeHtml, /Free U\.S\. shipping/)
+assert.doesNotMatch(homeHtml, /Free U\.S\. shipping|aria-label="Open shopping bag/)
+assert.doesNotMatch(homeHtml, /aria-label="Email address for newsletter"/)
 const blogUrl = 'https://clozva.wordpress.com/'
 const socialUrls = ['https://www.instagram.com/clozva/', 'https://www.reddit.com/user/clozva/', 'https://x.com/clozvaa']
 for (const label of ['Main navigation', 'Mobile navigation', 'Footer help links']) {
@@ -74,7 +84,9 @@ const descriptions = new Set()
 for (const path of publicPaths) {
   const response = await request(path)
   assert.equal(response.status, 200, path)
-  const pageHead = getHead(await response.text())
+  const html = await response.text()
+  assert.doesNotMatch(html, /\b(?:this preview|before launch|preview checkout)\b/i, path)
+  const pageHead = getHead(html)
   assert.deepEqual(canonicals(pageHead), [`${siteUrl}${path}`], path)
   assert.equal(meta(pageHead, 'og:url'), `${siteUrl}${path}`, path)
   assert.equal(meta(pageHead, 'twitter:card'), 'summary_large_image', path)
@@ -93,7 +105,10 @@ assert.ok(homeSchema.some(node => node['@type'] === 'WebSite' && node.name === '
 assert.deepEqual(homeSchema.find(node => node['@type'] === 'Organization')?.sameAs, socialUrls)
 const sortedHead = getHead(await (await request('/shop?category=classic&sort=price-asc&utm_source=test')).text())
 assert.deepEqual(canonicals(sortedHead), [`${siteUrl}/shop?category=classic`])
-const productHead = getHead(await (await request('/products/classic-lime?utm_source=test')).text())
+const productHtml = await (await request('/products/classic-lime?utm_source=test')).text()
+assert.match(productHtml, /Online ordering is unavailable\./)
+assert.doesNotMatch(productHtml, /Add to bag|U\.S\. shipping|class="(?:purchase-row|size-options)\b/)
+const productHead = getHead(productHtml)
 assert.deepEqual(canonicals(productHead), [`${siteUrl}/products/classic-lime`])
 assert.equal(meta(productHead, 'og:image'), `${siteUrl}/images/classic-lime.webp`)
 const [productSchema, breadcrumbs] = schema(productHead)['@graph']
@@ -107,7 +122,12 @@ assert.deepEqual(breadcrumbs.itemListElement.map(item => item.item), [`${siteUrl
 for (const path of ['/checkout', '/order/test-receipt', '/shop?q=lime', '/shop?sale=1&category=classic', '/products/missing-product']) {
   const response = await request(path)
   assert.equal(response.status, path.startsWith('/products/') ? 404 : 200, path)
-  const pageHead = getHead(await response.text())
+  const html = await response.text()
+  if (path === '/checkout') {
+    assert.match(html, /Online ordering is unavailable\./)
+    assert.doesNotMatch(html, /class="checkout-form"/)
+  }
+  const pageHead = getHead(html)
   assert.equal(meta(pageHead, 'robots'), 'noindex', path)
   assert.deepEqual(canonicals(pageHead), [], path)
 }
@@ -116,25 +136,61 @@ console.log(`Netlify handler: validated ${urls.length} sitemap URLs, page metada
 const catalog = await request('/api/products?sale=1')
 assert.equal(catalog.status, 200)
 assert.equal(catalog.headers.get('x-robots-tag'), 'noindex')
-assert.equal((await catalog.json()).length, 3)
+const saleProducts = await catalog.json()
+assert.equal(saleProducts.length, 3)
+for (const product of saleProducts) assert.deepEqual(product.stock, {}, product.id)
+const publicProduct = await request('/api/products/classic-lime')
+assert.equal(publicProduct.status, 200)
+assert.deepEqual((await publicProduct.json()).stock, {})
 assert.equal((await post('/api/orders', input)).status, 503)
 assert.equal((await post('/api/newsletter', { email: 'shopper@example.test' })).status, 503)
 console.log('Netlify handler: browse-only mode serves the catalog and rejects writes without a database.')
 
-if (process.env.TEST_DATABASE_URL) {
-  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL
-  assert.deepEqual(await (await request('/api/store-status')).json(), { checkout: true })
+async function checkDatabaseModes(databaseUrl) {
+  process.env.DATABASE_URL = databaseUrl
+  assert.deepEqual(await storeStatus(), { checkout: false, newsletter: true })
+  assert.equal((await post('/api/orders', input)).status, 503)
+  const homeWithNewsletter = await (await request('/')).text()
+  assert.match(homeWithNewsletter, /aria-label="Email address for newsletter"/)
+  assert.doesNotMatch(homeWithNewsletter, /Free U\.S\. shipping|aria-label="Open shopping bag/)
+  assert.equal((await post('/api/newsletter', { email: `${randomUUID()}@example.test` })).status, 200)
+
+  process.env.NUXT_CLOZVA_TEST_CHECKOUT = 'true'
+  process.env.CONTEXT = 'production'
+  assert.deepEqual(await storeStatus(), { checkout: false, newsletter: true })
+  assert.equal((await post('/api/orders', input)).status, 503)
+  delete process.env.CONTEXT
+  if (productionBuild) {
+    assert.deepEqual(await storeStatus(), { checkout: false, newsletter: true })
+    assert.equal((await post('/api/orders', input)).status, 503)
+    console.log('Netlify handler: the production build rejects test orders without a runtime context flag.')
+    return
+  }
+
+  assert.deepEqual(await storeStatus(), { checkout: true, newsletter: true })
+  const testHome = await (await request('/')).text()
+  assert.match(testHome, /Free U\.S\. shipping/)
+  assert.match(testHome, /aria-label="Open shopping bag/)
+  const testProduct = await request('/api/products/classic-lime')
+  assert.equal(testProduct.status, 200)
+  assert.ok((await testProduct.json()).stock[40] > 0, 'Test checkout has stock for the order fixture')
   const create = await post('/api/orders', input)
   assert.equal(create.status, 201)
   const order = await create.json()
   assert.equal(order.total, 4595)
   assert.equal(order.currency, 'USD')
+
+  delete process.env.NUXT_CLOZVA_TEST_CHECKOUT
+  assert.deepEqual(await storeStatus(), { checkout: false, newsletter: true })
+  assert.equal((await post('/api/orders', input)).status, 503)
   const receipt = await request(`/api/orders/${order.id}`, { headers: { 'x-receipt-token': order.token } })
   assert.equal(receipt.status, 200)
+  assert.equal(receipt.headers.get('cache-control'), 'no-store')
   const details = await receipt.json()
   assert.equal(details.total, order.total)
   assert.equal(details.token, undefined)
   assert.equal((await request(`/api/orders/${order.id}`)).status, 404)
-  assert.equal((await post('/api/newsletter', { email: `${randomUUID()}@example.test` })).status, 200)
-  console.log('Netlify handler: PostgreSQL checkout, private receipt, and newsletter signup passed.')
+  console.log('Netlify handler: production checkout guard, PostgreSQL test checkout, private receipt, and newsletter signup passed.')
 }
+
+if (process.env.TEST_DATABASE_URL) await checkDatabaseModes(process.env.TEST_DATABASE_URL)

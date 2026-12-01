@@ -1,6 +1,6 @@
-# CLOZVA · Drop 001
+# CLOZVA storefront
 
-A U.S. Nuxt 4 storefront for CLOZVA foam clogs. Shop Classics, Platforms, Trail, and the Charm Edit; browse markdowns on the Sale tab. Each product page supports color, EU size, and quantity selection. The bag is saved in the browser. The server prices new orders in integer U.S. cents, validates U.S. state and ZIP fields, and saves preview orders and newsletter signups in SQLite. Standard domestic shipping is $6.95 or free on orders of $75 or more.
+A U.S. Nuxt 4 catalog for CLOZVA foam clogs, with Classics, Platforms, Trail, the Charm Edit, and Sale. Product pages show colorways, sizing, care, and prices in U.S. dollars. The public site works without a database and can collect newsletter signups when storage is configured.
 
 ## Run locally
 
@@ -11,23 +11,29 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 3100
 ```
 
-Open <http://127.0.0.1:3100>. For a production build and local preview:
+Open <http://127.0.0.1:3100>. To verify and serve a production build locally:
 
 ```sh
 npm test
 npm run typecheck
 npm run build
-HOST=127.0.0.1 PORT=3100 npm start 
+HOST=127.0.0.1 PORT=3100 npm start
 ```
 
-SQLite is the local default. Set `CLOZVA_DB_PATH` to an absolute path to override `.data/clozva.sqlite`, or set a server-side `DATABASE_URL` to use PostgreSQL. Stock is seeded once per size and decremented when orders are placed. The preview does not process payments, send emails or ship products. Before accepting real orders, connect fulfillment and payments and finalize the catalog and policies.
+Local newsletter signups use SQLite by default. Set `CLOZVA_DB_PATH` to an absolute path to override `.data/clozva.sqlite`, or set a server-side `DATABASE_URL` to use PostgreSQL.
+
+## Test orders
+
+To exercise checkout with sample customer details, start the local server with `NUXT_CLOZVA_TEST_CHECKOUT=true` and a disposable SQLite path or PostgreSQL database. This enables the bag and simulates stock deductions and U.S. shipping totals. Test orders save a receipt and have no payment, email, or fulfillment integration. Existing receipts still require their private token.
+
+Use a separate database and the same checkout setting in an isolated Netlify test deployment. Netlify production always disables test checkout. Opening online sales requires verified inventory and product photos, payment and fulfillment integrations, and published customer policies.
 
 ## CI/CD on Netlify
 
-1. In [Netlify](https://app.netlify.com/start), choose **Import an existing project → GitHub** and select `clozva/clozva-website`. Authorize the Netlify GitHub App for this repository if it does not appear.
+1. In [Netlify](https://app.netlify.com/start), choose **Import an existing project → GitHub** and select the CLOZVA storefront repository. Authorize the Netlify GitHub App for the repository if it does not appear.
 2. Set `main` as the production branch. `netlify.toml` supplies Node 24, the Nitro Netlify preset, the test/type-check/build command, and the publish directory. Netlify handles production deploys on pushes and Deploy Previews on pull requests after the link is established. GitHub Actions independently tests SQLite and PostgreSQL, type-checks, builds the Netlify bundle, and smoke-tests its handler.
-3. For working checkout and newsletter signups, provision a dedicated PostgreSQL database. Add its pooled, TLS-enabled connection URL as the secret `DATABASE_URL` in Netlify's environment variables, available to **Functions** in **Production**. The database role needs permission to create the store tables. Use a separate database for preview contexts, or leave the variable unset there to make those previews browse-only. Existing local SQLite data is not uploaded or migrated automatically.
-4. Deploy, then check `/api/store-status`: `checkout: true` indicates storage is configured. Place a sample order and reload the confirmation to verify real storage. Without PostgreSQL, Netlify will still serve the catalog but will not claim to save orders or signups.
+3. To collect newsletter signups, provision a dedicated PostgreSQL database. Add its pooled, TLS-enabled connection URL as the secret `DATABASE_URL` in Netlify's environment variables, available to **Functions** in **Production**. The database role needs permission to create the store tables. Use separate databases for test deployments. The newsletter stores subscribed email addresses for use with a mailing service.
+4. After deployment, check that the catalog loads and `/api/store-status` reports `checkout: false`. `newsletter: true` indicates a database URL is configured. Verify signup writes using an isolated test deployment.
 
 To exercise the PostgreSQL test locally, point `TEST_DATABASE_URL` at a disposable database and run `npm test`. The test writes fixture data.
 

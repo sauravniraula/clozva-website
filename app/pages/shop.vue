@@ -12,7 +12,7 @@ const sort = computed(() => route.query.sort === 'price-asc' || route.query.sort
 const searchText = ref(query.value)
 watch(query, value => { searchText.value = value })
 const { data: products, status, refresh } = await useFetch<Product[]>('/api/products', { query: computed(() => ({ category: activeCategory.value?.id, q: query.value, sort: sort.value, sale: sale.value ? '1' : undefined })) })
-const title = computed(() => query.value ? 'Search the drop.' : sale.value ? 'The Sale Edit.' : activeCategory.value?.title || 'Shop the drop.')
+const title = computed(() => query.value ? 'Search results.' : sale.value ? 'The Sale Edit.' : activeCategory.value?.title || 'Shop all clogs.')
 useStoreSeo(() => {
   const category = activeCategory.value
   if (query.value.trim()) return { title: 'Product Search', description: 'Search the CLOZVA clog catalog by style or color.' }
@@ -38,7 +38,7 @@ function sortBy(event: Event) { return navigateTo(filters(activeCategory.value?.
 
 <template>
   <section>
-    <div class="shop-banner" :class="{ 'sale-banner': sale }"><div class="shell"><p class="eyebrow section-kicker"><span></span> CLOZVA / DROP 001</p><h1>{{ title }}</h1><p>{{ query ? `Showing results for “${query}”` : sale ? 'Select colorways at a lower price, including clogs with charms.' : activeCategory?.description || 'From everyday classics to clogs with clip-in charms. Find the pair that feels like you.' }}</p><span class="shop-star" aria-hidden="true">✳</span></div></div>
+    <div class="shop-banner" :class="{ 'sale-banner': sale }"><div class="shell"><h1>{{ title }}</h1><p>{{ query ? `Showing results for “${query}”` : sale ? 'Select colorways at a lower price, including clogs with charms.' : activeCategory?.description || 'From everyday classics to clogs with clip-in charms. Find the pair that feels like you.' }}</p><span class="shop-star" aria-hidden="true">✳</span></div></div>
     <div class="shell shop-body">
       <div class="shop-toolbar">
         <nav class="filter-tabs" aria-label="Filter by collection"><NuxtLink :to="filters()" :class="{ selected: !activeCategory && !sale }">All clogs</NuxtLink><NuxtLink v-for="category in categories" :key="category.id" :to="filters(category.id)" :class="{ selected: category.id === activeCategory?.id && !sale }">{{ category.name }}</NuxtLink><NuxtLink :to="filters(undefined, query, sort, true)" :class="{ selected: sale }">Sale</NuxtLink></nav>
