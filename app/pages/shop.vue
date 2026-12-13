@@ -13,22 +13,34 @@ const searchText = ref(query.value)
 watch(query, value => { searchText.value = value })
 const { data: products, status, refresh } = await useFetch<Product[]>('/api/products', { query: computed(() => ({ category: activeCategory.value?.id, q: query.value, sort: sort.value, sale: sale.value ? '1' : undefined })) })
 const title = computed(() => query.value ? 'Search results.' : sale.value ? 'The Sale Edit.' : activeCategory.value?.title || 'Shop all clogs.')
+// A single facet is an indexable page in its own right — these are the facet URLs in the sitemap —
+// so it keeps a self-referencing canonical. Every other parameter combination is a filtered view
+// of the shop and consolidates to /shop.
+const canonicalPath = computed(() => {
+  const keys = Object.keys(route.query)
+  if (keys.length === 1 && keys[0] === 'category' && activeCategory.value) return shopPath(activeCategory.value.id)
+  if (keys.length === 1 && keys[0] === 'sale' && sale.value) return salePath
+  return shopPath()
+})
+// Search results stay out of the index, but still name the page they belong to.
+const excludeFromIndex = computed(() => Boolean(query.value.trim()))
 useStoreSeo(() => {
   const category = activeCategory.value
-  if (query.value.trim()) return { title: 'Product Search', description: 'Search the CLOZVA clog catalog by style or color.' }
+  const head = { path: canonicalPath.value, noindex: excludeFromIndex.value }
+  if (query.value.trim()) return { ...head, title: 'Product Search', description: 'Search the CLOZVA clog catalog by style or color.' }
   if (sale.value) return {
-    path: category ? undefined : salePath,
+    ...head,
     title: 'Foam Clogs on Sale',
     description: 'Browse marked-down CLOZVA clogs, including select classics, platforms, and pairs with clip-in charms.',
   }
   if (category) return {
-    path: shopPath(category.id),
+    ...head,
     title: category.title,
     description: `Explore ${category.title} by CLOZVA. ${category.description}`,
     image: productImage(category.image),
     imageAlt: `CLOZVA clogs from ${category.title}`,
   }
-  return { path: shopPath(), title: 'Shop Foam Clogs', description: 'Shop CLOZVA foam clogs by style and color. Browse everyday classics, lightweight platforms, trail clogs, and pairs with charms.' }
+  return { ...head, title: 'Shop Foam Clogs', description: 'Shop CLOZVA foam clogs by style and color. Browse everyday classics, lightweight platforms, trail clogs, and pairs with charms.' }
 })
 function filters(category?: string, q = query.value, order = sort.value, discounted = false) {
   return { path: '/shop', query: { category: category || undefined, q: q || undefined, sort: order || undefined, sale: discounted ? '1' : undefined } }

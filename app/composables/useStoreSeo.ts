@@ -7,6 +7,8 @@ interface StoreSeo {
   path?: string
   image?: string
   imageAlt?: string
+  /** Keep a filtered view out of the index while it still names the canonical page it belongs to. */
+  noindex?: boolean
 }
 
 /** Pass the preferred path and query, or omit the path to keep the view out of search. */
@@ -20,7 +22,7 @@ export function useStoreSeo(source: StoreSeo | (() => StoreSeo)) {
   useSeoMeta({
     title: () => page.value.title,
     description: () => page.value.description,
-    robots: () => url.value ? undefined : 'noindex',
+    robots: () => page.value.noindex || !url.value ? 'noindex' : undefined,
     ogSiteName: 'CLOZVA',
     ogLocale: 'en_US',
     ogType: 'website',
