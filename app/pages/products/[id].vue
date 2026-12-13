@@ -15,10 +15,14 @@ const { data: variants } = await useFetch<Product[]>('/api/products', { query: {
 const { data: storeStatus } = await useStoreStatus()
 const productTitle = `${product.name} in ${product.color}`
 const productImageAlt = `${productTitle}${product.charms ? ' with clip-in charms' : ''}`
+// Head text is rendered per variant from its own data — name, colour, silhouette and charm mix — so
+// no two colourways share a title, description or H1. Template and markup only: no product copy,
+// price or offer changes.
+const productDescription = `${productTitle}. Part of the ${category.name} collection.${product.charms ? ` ${product.charms}` : ''} ${product.description}`
 const { origin, url, image } = useStoreSeo({
   path: productPath(product.id),
   title: productTitle,
-  description: `${productTitle}. ${product.description}`,
+  description: productDescription,
   image: productImage(product.image),
   imageAlt: productImageAlt,
 })
@@ -29,7 +33,7 @@ useStoreJsonLd({
       '@type': 'Product',
       name: productTitle,
       url: url.value,
-      description: product.description,
+      description: productDescription,
       image: image.value,
       color: product.color,
       brand: { '@type': 'Brand', name: 'CLOZVA' },
@@ -65,7 +69,7 @@ function addToBag() {
     <div class="detail-grid">
       <div class="detail-media"><img :src="productImage(product.image)" :alt="productImageAlt" width="1024" height="1024" fetchpriority="high"><span v-if="product.compareAt" class="product-badge lime">SALE</span><span class="eyebrow detail-fig">CLOZVA / {{ category.number }}</span></div>
       <div class="detail-copy">
-        <p class="eyebrow section-kicker"><span></span> {{ category.title.toUpperCase() }}</p><h1>{{ product.name }}</h1><div class="detail-price">{{ money(product.price) }} <del v-if="product.compareAt"><span class="sr-only">Original price: </span>{{ money(product.compareAt) }}</del><small v-if="product.compareAt">Save {{ money(product.compareAt - product.price) }}</small></div><p class="detail-description">{{ product.description }}</p>
+        <p class="eyebrow section-kicker"><span></span> {{ category.title.toUpperCase() }}</p><h1>{{ productTitle }}</h1><div class="detail-price">{{ money(product.price) }} <del v-if="product.compareAt"><span class="sr-only">Original price: </span>{{ money(product.compareAt) }}</del><small v-if="product.compareAt">Save {{ money(product.compareAt - product.price) }}</small></div><p class="detail-description">{{ product.description }}</p>
         <div v-if="product.charms" class="charms-detail"><Sparkles :size="21" /><div><strong>Five clip-in charms included</strong><p>{{ product.charms }}</p></div></div>
         <p class="option-label">Color <span>— {{ product.color }}</span></p>
         <div class="swatches"><NuxtLink v-for="variant in variants" :key="variant.id" :to="`/products/${variant.id}`" :aria-label="variant.color" :title="variant.color" :aria-current="variant.id === id ? 'page' : undefined" :class="{ chosen: variant.id === id }"><span :style="{ background: variant.hex }"></span></NuxtLink></div>
